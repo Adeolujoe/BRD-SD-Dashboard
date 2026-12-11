@@ -265,7 +265,7 @@ details.hmenu > summary.hbtn::after { content: ""; width: 0; height: 0; border-l
 .ins-claims { margin: 6px 0 2px; padding-left: 4px; list-style: none; font-size: 13.5px; line-height: 1.5; }
 .ins-claims li { display: block; padding-left: 20px; text-indent: -20px; margin: 3px 0; }
 .ins-claims li > .ins-ok { display: inline-block; width: 20px; text-indent: 0; }
-.ins-claims li > .ins-chip { margin-right: 4px; }
+.ins-claims li > .ins-chip { margin-left: 6px; white-space: nowrap; text-indent: 0; }
 .ins-ok { color: var(--good); font-weight: 700; flex: none; }
 .ins-chip { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 4px; cursor: help; }
 .ins-chip.fact { background: #eef1f5; color: var(--brand); } .ins-chip.src { background: #e3f6ee; color: #11784f; }
@@ -6776,10 +6776,13 @@ function insCard(it, onlyPassed, check, srcList) {
     typeof it.ins.confidence === 'string' ? el('span', { class: 'muted', text: ' · confidence: ' + it.ins.confidence }) : null,
     !check && it.passed < it.claims.length ? el('span', { class: 'ins-part', text: (it.claims.length - it.passed) + ' claim' + (it.claims.length - it.passed === 1 ? '' : 's') + ' held back' }) : null])]);
   card.appendChild(el('ul', { class: 'ins-claims' }, claims.map(function (x) {
-    return el('li', {}, [el('span', { class: 'ins-ok', text: '✓', title: 'Passed the checks' }), el('span', { text: x.text + ' ' })].concat(x.evidence.map(function (e) {
-      if (e.type === 'fact') { var f = c.factMap[e.fact_id]; return el('span', { class: 'ins-chip fact', text: 'model', title: e.fact_id + (f ? ': ' + f.label + ' = ' + f.value + (f.units ? ' ' + f.units : '') : '') }); }
-      return el('span', { class: 'ins-chip src', text: String(e.source_id), title: (titles[e.source_id] ? titles[e.source_id] + ' · ' : '') + 'Quoted passage: “' + (e.quote || '') + '”' });
-    })));
+    // one "model" tag for all cited model numbers (listed in its tooltip), one tag per quoted source
+    var facts = x.evidence.filter(function (e) { return e.type === 'fact'; }).map(function (e) { var f = c.factMap[e.fact_id]; return f ? f.label + ' = ' + fmtNum(f.value) + (f.units ? ' ' + f.units : '') : e.fact_id; });
+    var tags = facts.length ? [el('span', { class: 'ins-chip fact', text: 'model', title: 'Checked against the model: ' + facts.join('; ') })] : [];
+    x.evidence.forEach(function (e) {
+      if (e.type === 'source') tags.push(el('span', { class: 'ins-chip src', text: String(e.source_id), title: (titles[e.source_id] ? titles[e.source_id] + ' · ' : '') + 'Quoted passage: “' + (e.quote || '') + '”' }));
+    });
+    return el('li', {}, [el('span', { class: 'ins-ok', text: '✓', title: 'Passed the checks' }), el('span', { text: x.text })].concat(tags));
   })));
   if (Array.isArray(it.ins.caveats) && it.ins.caveats.length) card.appendChild(el('div', { class: 'ins-cav', text: 'Caveat: ' + it.ins.caveats.join(' ') }));
   return card;
